@@ -1,0 +1,79 @@
+(() => {
+  const player = new Audio();
+  const bar = document.createElement('div');
+  bar.className = 'player';
+  bar.hidden = true;
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  bar.append(status);
+  document.body.append(bar);
+  let queue = [];
+  let version = 0;
+
+  function button(label, action, parent) {
+    const control = document.createElement('button');
+    control.className = 'listen';
+    control.type = 'button';
+    control.textContent = label;
+    control.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      action();
+    });
+    parent.append(control);
+    return control;
+  }
+
+  function stop() {
+    version++;
+    player.pause();
+    queue = [];
+    bar.hidden = true;
+  }
+
+  function next() {
+    const clip = queue.shift();
+    if (!clip) return stop();
+    const current = version;
+    player.src = clip.dataset.audio;
+    status.textContent = clip.dataset.language === 'ar' ? 'Reading Arabic… ' : 'Reading English… ';
+    bar.hidden = false;
+    player.play().catch(() => {
+      if (current === version) {
+        queue = [];
+        status.textContent = 'Audio could not play. Tap Listen to try again. ';
+      }
+    });
+  }
+
+  function play(nodes) {
+    stop();
+    queue = [...nodes];
+    next();
+  }
+
+  button('Stop', stop, bar);
+  player.addEventListener('ended', next);
+  for (const section of document.querySelectorAll('section')) {
+    const toolbar = document.createElement('div');
+    toolbar.className = 'listenbar';
+    section.querySelector('h2').after(toolbar);
+    for (const lang of ['en', 'ar']) {
+      const clips = section.querySelectorAll('.row > [data-language="' + lang + '"]');
+      if (clips.length) button(lang === 'en' ? '▶ Read English' : '▶ Read Arabic', () => play(clips), toolbar);
+    }
+  }
+  for (const node of document.querySelectorAll('.word b[data-audio]')) {
+    button('▶ Listen', () => play([node]), node.parentElement)
+      .setAttribute('aria-label', 'Listen to ' + node.textContent);
+  }
+  for (const details of document.querySelectorAll('details')) {
+    const controls = document.createElement('div');
+    details.append(controls);
+    for (const node of details.querySelectorAll('[data-audio]')) {
+      const kind = node.closest('summary') ? 'question' : 'answer';
+      const lang = node.dataset.language === 'ar' ? 'Arabic' : 'English';
+      button('▶ ' + lang + ' ' + kind, () => play([node]), controls);
+    }
+  }
+})();
