@@ -35,7 +35,9 @@
     const clip = queue.shift();
     if (!clip) return stop();
     const current = version;
-    player.src = clip.dataset.audio;
+    player.src = location.protocol === 'file:'
+      ? clip.dataset.audio
+      : clip.dataset.audio + '?voice=neural-v1';
     status.textContent = clip.dataset.language === 'ar' ? 'Reading Arabic… ' : 'Reading English… ';
     bar.hidden = false;
     player.play().catch(() => {
